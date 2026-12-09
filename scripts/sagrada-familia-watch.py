@@ -26,7 +26,7 @@ SPANISH, NATIVITY = 1966, 1965
 TOWER_OFFSET_MINUTES = (90, 91)
 
 PEOPLE = 2
-WEEKDAY_EARLIEST_VISIT = "16:00"
+WEEKDAY_EARLIEST_VISIT = "16:30"
 WEEKDAYS = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"]
 
 
