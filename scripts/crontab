@@ -10,3 +10,7 @@
 # COMPOSE_ENV_FILES is required: the image tag lives in versions.env. --build is not
 # redundant: the `one-pace` profile keeps the deploy from ever building this one.
 0 3 * * * cd /home/raspi/rpi-services && COMPOSE_ENV_FILES=versions.env,.env docker compose run --build --rm one-pace-downloader >> /home/raspi/rpi-services/one-pace.log 2>&1
+
+# Sagrada Familia: Telegram alert when the Spanish guided visit + Nativity tower opens for 2.
+# Remove once the tickets are bought.
+17 8-23/2 * * * python3 /home/raspi/rpi-services/scripts/sagrada-familia-watch.py >> /home/raspi/rpi-services/sagrada-familia-watch.log 2>&1
