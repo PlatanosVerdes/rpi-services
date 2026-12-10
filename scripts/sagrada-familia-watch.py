@@ -3,6 +3,10 @@
 
 Reads tickets.sagradafamilia.org's public Clorian catalogue, the same calls the shop page makes,
 and posts each newly found slot once through @PlatanosServicesBot.
+
+  (no flag)    scan every day the shop sells
+  --weekends   scan weekends only, where cancellations matter
+  --release    one request: scan everything only when the shop's last sellable day moved
 """
 import datetime as dt
 import json
@@ -13,7 +17,8 @@ import urllib.parse
 import urllib.request
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
-STATE = REPO / "appdata" / "sagrada-familia-watch" / "seen.json"
+# Outside appdata/, which containers create as root.
+STATE = pathlib.Path.home() / ".local" / "state" / "sagrada-familia-watch.json"
 SHOP_URL = "https://tickets.sagradafamilia.org/es/1-individual/4779-sagrada-familia-con-guia-y-visita-a-las-torres"
 
 API = "https://services.clorian.com"
@@ -58,6 +63,11 @@ def clorian_headers():
     return {**headers, "Authorization": f"Bearer {token}"}
 
 
+def last_sellable_day(headers):
+    product = fetch(f"{API}/catalog/salesGroups/{SALES_GROUP}/product/{PRODUCT}", headers)
+    return dt.date.fromisoformat(product["calendarEnd"][:10])
+
+
 def open_events(headers, venue, day, capacity):
     query = urllib.parse.urlencode({"salesGroupId": SALES_GROUP, "productId": PRODUCT, "venueId": venue,
                                     "startDateFrom": day, "startDateTo": day, "timeZone": "Europe/Madrid"})
@@ -66,12 +76,9 @@ def open_events(headers, venue, day, capacity):
             and e.get("status") == "enabled" and e.get("totalAvailability", 0) >= PEOPLE]
 
 
-def find_slots(headers):
-    product = fetch(f"{API}/catalog/salesGroups/{SALES_GROUP}/product/{PRODUCT}", headers)
-    last_day = dt.date.fromisoformat(product["calendarEnd"][:10])
-    day = dt.date.today() + dt.timedelta(days=1)
+def find_slots(headers, days):
     slots = {}
-    while day <= last_day:
+    for day in days:
         weekend = day.weekday() >= 5
         visits = [v for v in open_events(headers, GUIDED_VENUE, day.isoformat(), SPANISH)
                   if weekend or v["startDatetime"][11:16] >= WEEKDAY_EARLIEST_VISIT]
@@ -81,13 +88,12 @@ def find_slots(headers):
             for tower in towers:
                 tower_start = dt.datetime.fromisoformat(tower["startDatetime"])
                 if TOWER_OFFSET_MINUTES[0] <= (tower_start - start).total_seconds() / 60 <= TOWER_OFFSET_MINUTES[1]:
-                    key = f"{day} {start:%H:%M}"
-                    slots[key] = (f"{WEEKDAYS[day.weekday()]} {day:%d/%m}: visita {start:%H:%M} "
-                                  f"({visit['totalAvailability']} plazas), torre {tower_start:%H:%M} "
-                                  f"({tower['totalAvailability']} plazas)")
-        day += dt.timedelta(days=1)
+                    slots[f"{day} {start:%H:%M}"] = (
+                        f"{WEEKDAYS[day.weekday()]} {day:%d/%m}: visita {start:%H:%M} "
+                        f"({visit['totalAvailability']} plazas), torre {tower_start:%H:%M} "
+                        f"({tower['totalAvailability']} plazas)")
         time.sleep(0.3)
-    return slots, last_day
+    return slots
 
 
 def send_telegram(text):
@@ -97,17 +103,50 @@ def send_telegram(text):
     fetch(f"https://api.telegram.org/bot{token}/sendMessage", {}, "POST", body)
 
 
-def main():
-    slots, last_day = find_slots(clorian_headers())
-    seen = set(json.loads(STATE.read_text())) if STATE.exists() else set()
-    new = [text for key, text in sorted(slots.items()) if key not in seen]
-    if new:
-        send_telegram("Sagrada Familia: guía en español + Torre del Nacimiento para 2\n\n"
-                      + "\n".join(new) + f"\n\n{SHOP_URL}")
+def load_state():
+    if STATE.exists():
+        return json.loads(STATE.read_text())
+    return {"seen": [], "last_day": None}
+
+
+def save_state(state):
     STATE.parent.mkdir(parents=True, exist_ok=True)
-    # Forget slots that sold out again, so a reopening is announced.
-    STATE.write_text(json.dumps(sorted(slots)))
-    print(f"{dt.datetime.now():%F %T} calendar until {last_day}, open {len(slots)}, new {len(new)}")
+    STATE.write_text(json.dumps(state))
+
+
+def main():
+    mode = sys.argv[1] if len(sys.argv) > 1 else ""
+    state = load_state()
+    headers = clorian_headers()
+    last_day = last_sellable_day(headers)
+    previous_last_day = state["last_day"]
+    state["last_day"] = last_day.isoformat()
+
+    if mode == "--release" and previous_last_day in (None, last_day.isoformat()):
+        save_state(state)
+        return
+
+    tomorrow = dt.date.today() + dt.timedelta(days=1)
+    days = [tomorrow + dt.timedelta(days=n) for n in range((last_day - tomorrow).days + 1)]
+    if mode == "--weekends":
+        days = [d for d in days if d.weekday() >= 5]
+    slots = find_slots(headers, days)
+
+    seen = set(state["seen"])
+    new = [text for key, text in sorted(slots.items()) if key not in seen]
+    header = "Sagrada Familia: guía en español + Torre del Nacimiento para 2"
+    if mode == "--release":
+        header += f"\nLa web ya vende hasta el {last_day:%d/%m/%Y}"
+    if new:
+        send_telegram(header + "\n\n" + "\n".join(new) + f"\n\n{SHOP_URL}")
+    elif mode == "--release":
+        send_telegram(header + "\n\nNada libre que os sirva en las fechas nuevas; sigo mirando.")
+
+    # Forget slots that sold out again in the scanned days, so a reopening is announced.
+    scanned = {d.isoformat() for d in days}
+    state["seen"] = sorted({k for k in seen if k[:10] not in scanned} | set(slots))
+    save_state(state)
+    print(f"{dt.datetime.now():%F %T} {mode or 'full'} until {last_day}, open {len(slots)}, new {len(new)}")
 
 
 if __name__ == "__main__":

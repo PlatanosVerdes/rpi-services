@@ -13,4 +13,6 @@
 
 # Sagrada Familia: Telegram alert when the Spanish guided visit + Nativity tower opens for 2.
 # Remove once the tickets are bought.
-17 8-23/2 * * * python3 /home/raspi/rpi-services/scripts/sagrada-familia-watch.py >> /home/raspi/rpi-services/sagrada-familia-watch.log 2>&1
+# One lock: a release scan and a weekend scan never overlap.
+* * * * * flock -n /tmp/sagrada-familia-watch.lock python3 /home/raspi/rpi-services/scripts/sagrada-familia-watch.py --release >> /home/raspi/rpi-services/sagrada-familia-watch.log 2>&1
+*/10 * * * * flock -n /tmp/sagrada-familia-watch.lock python3 /home/raspi/rpi-services/scripts/sagrada-familia-watch.py --weekends >> /home/raspi/rpi-services/sagrada-familia-watch.log 2>&1
