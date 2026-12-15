@@ -313,7 +313,35 @@ services:
     environment:
       SWITCHBOARD_TELEGRAM_TOKEN: ${TELEGRAM_BOT_SERVICES}
       # One prefix=url per service on the bot; a new service is one more pair.
-      SWITCHBOARD_ROUTES: wallapop_=http://wallapop-catalogue:8000
+      SWITCHBOARD_ROUTES: wallapop_=http://wallapop-catalogue:8000,edicto_=http://edicto:8000
+
+  # --- edicto: plates found in the BOE's Tablón Edictal Único, told on the services bot ---
+  edicto:
+    image: ghcr.io/platanosverdes/edicto:${EDICTO_VERSION}
+    container_name: edicto
+    labels:
+      prometheus.probe: "http://edicto:8000/healthz"
+    restart: unless-stopped
+    profiles: [wallapop, all]
+    mem_limit: 32m
+    memswap_limit: 32m
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 32
+    networks:
+      - services-bot
+      # Where blackbox-exporter probes /healthz.
+      - media-network
+    environment:
+      TZ: ${TZ:-Europe/Madrid}
+      # @PlatanosServicesBot: switchboard forwards the edicto_ commands, it answers the owner alone.
+      EDICTO_TELEGRAM_TOKEN: ${TELEGRAM_BOT_SERVICES}
+      EDICTO_TELEGRAM_CHAT: ${WALLA_TELEGRAM_CHAT}
+    volumes:
+      # The plates and the notices already sent. Owned by uid 10001 before the first start:
+      # sudo install -d -o 10001 -g 10001 -m 700 appdata/edicto
+      - ${APP_CONFIG_PATH}/edicto:/data
 
   # --- pixasso: hangs photos sent to its own bot on the TV's art mode ---
   pixasso:
