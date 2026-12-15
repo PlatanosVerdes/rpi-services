@@ -340,8 +340,10 @@ services:
       # @PlatanosServicesBot: switchboard forwards the edicto_ commands, it answers the owner alone.
       EDICTO_TELEGRAM_TOKEN: ${TELEGRAM_BOT_SERVICES}
       EDICTO_TELEGRAM_CHAT: ${WALLA_TELEGRAM_CHAT}
+      # Encrypts appdata/edicto, which holds DNIs.
+      EDICTO_STATE_KEY: ${EDICTO_STATE_KEY}
     volumes:
-      # The plates and the notices already sent. Owned by uid 10001 before the first start:
+      # What it watches and the notices already sent, encrypted. Owned by uid 10001 before the first start:
       # sudo install -d -o 10001 -g 10001 -m 700 appdata/edicto
       - ${APP_CONFIG_PATH}/edicto:/data
 
