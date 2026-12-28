@@ -198,10 +198,12 @@ services:
       # State is reported as metrics and the alert rules decide.
       WALLA_PUSHGATEWAY: http://pushgateway:9091
       # @PlatanosServicesBot: switchboard reads it and posts this service's updates; it answers
-      # the owner's chat alone (/wallapop_estado, /wallapop_reactivar). "poll" is the way back.
+      # the owner's chat alone (/wallapop_estado, /wallapop_menu...). "poll" is the way back.
       WALLA_TELEGRAM_TOKEN: ${TELEGRAM_BOT_SERVICES}
       WALLA_TELEGRAM_UPDATES: push
       WALLA_TELEGRAM_CHAT: ${WALLA_TELEGRAM_CHAT}
+      # Comma separated; empty is a single account. The first keeps its session at the root of /data.
+      WALLA_ACCOUNTS: ${WALLA_ACCOUNTS:-}
     volumes:
       # The session and the last pass.
       - ${APP_CONFIG_PATH}/wallapop-catalogue:/data
