@@ -15,6 +15,7 @@ Both repos are deployed by `rpi-homeserver/scripts/apply.sh` (webhook on push, c
 | `wallapop-catalogue` | `wallapop`, `all` | My Wallapop listings, messages and offers from Telegram, on @catapopbot (see [wallapop-catalogue repo](https://github.com/PlatanosVerdes/wallapop-catalogue)) |
 | `edicto` | `wallapop`, `all` | Looks up my plates daily in the BOE's Tablón Edictal Único and reports new notices, with commands in @PlatanosServicesBot (see [edicto repo](https://github.com/PlatanosVerdes/edicto)) |
 | `torre` | `torre`, `all` | AENA departures and arrivals on the phone, with alerts through @TorreFlightsBot. **Public**, through the Cloudflare Tunnel, on a network of its own (see [torre repo](https://github.com/PlatanosVerdes/torre)) |
+| `arbol` | `arbol`, `all` | A private static page served from `ARBOL_SITE_PATH` (default `/mnt/disk1/arbol`), copied there by hand; `http://arbol.pi` at home and arbol.platanosverdes.com on the tailnet, never public |
 | `pixelhub` | `display`, `all` | Channels, scenes and alerts on the Divoom pixel display through the Pi's own Bluetooth (`pixelbridge`), at `http://pixelhub.pi` at home and pixelhub.platanosverdes.com on the tailnet (see [pixelhub repo](https://github.com/PlatanosVerdes/pixelhub)) |
 | `apex` | `apex`, `all` | Motorcycle routes on a map for Google Maps, with Google sign-in to keep them. **Public**, through the Cloudflare Tunnel, on a network of its own (see [apex repo](https://github.com/PlatanosVerdes/apex)) |
 

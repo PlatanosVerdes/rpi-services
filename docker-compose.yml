@@ -412,6 +412,27 @@ services:
   # --- pixelhub: channels, scenes and alerts on the Divoom pixel display ---
   # It holds the one Bluetooth session to the display through pixelbridge, so nothing else may talk
   # to the bridge while it runs. No auth: Caddy serves it to the LAN and the tailnet only.
+  # --- arbol: one private static page, published by hand to the disk ---
+  arbol:
+    image: caddy:${ARBOL_CADDY_VERSION}
+    container_name: arbol
+    restart: unless-stopped
+    profiles: [arbol, all]
+    command: caddy file-server --root /srv --listen :8080
+    mem_limit: 48m
+    memswap_limit: 48m
+    cpu_shares: 128
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 32
+    networks:
+      - media-network
+    volumes:
+      - ${ARBOL_SITE_PATH:-/mnt/disk1/arbol}:/srv:ro
+    labels:
+      prometheus.probe: "http://arbol:8080/"
+
   pixelhub:
     image: ghcr.io/platanosverdes/pixelhub:${PIXELHUB_VERSION}
     container_name: pixelhub
