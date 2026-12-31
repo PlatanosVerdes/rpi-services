@@ -419,10 +419,14 @@ services:
     restart: unless-stopped
     profiles: [arbol, all]
     command: caddy file-server --root /srv --listen :8080
-    mem_limit: 48m
-    memswap_limit: 48m
+    mem_limit: 64m
+    memswap_limit: 64m
     cpu_shares: 128
     read_only: true
+    # Caddy keeps an instance id and locks here even when it only serves files.
+    tmpfs:
+      - /data:size=1m
+      - /config:size=1m
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     pids_limit: 32
