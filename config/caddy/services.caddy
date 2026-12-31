@@ -27,3 +27,16 @@ http://pixelhub, http://pixelhub.pi {
     log
     reverse_proxy pixelhub:8000
 }
+
+# arbol holds private data and has no login: tailnet and LAN only, never through the tunnel.
+https://arbol.platanosverdes.com {
+    log
+    import cf_tls
+
+    reverse_proxy arbol:8080
+}
+
+http://arbol, http://arbol.pi {
+    log
+    reverse_proxy arbol:8080
+}
