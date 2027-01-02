@@ -245,8 +245,7 @@ services:
       TORRE_PUBLIC_URL: https://torre.platanosverdes.com
       TORRE_CLIENT_IP_HEADER: CF-Connecting-IP
       TORRE_STATS_ADDR: ":9180"
-      TORRE_COLLECT: PMI,BCN
-      TORRE_SAMPLE: "200"
+      GOMEMLIMIT: 160MiB
     volumes:
       # On the data disk, not the SD card: the board snapshots are rewritten every couple of minutes.
       # Runs as uid 10001: sudo install -d -o 10001 -g 10001 -m 700 /mnt/data/db/torre
